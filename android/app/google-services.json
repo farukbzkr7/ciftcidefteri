@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "631473831195",
+    "project_id": "ciftcirehberi-87e1a",
+    "storage_bucket": "ciftcirehberi-87e1a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:631473831195:android:b8a5d27c06198358d5a7be",
+        "android_client_info": {
+          "package_name": "com.ciftcirehberi.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB67mAmcn8zq6a91dYByFqLL_06qyZ5izQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

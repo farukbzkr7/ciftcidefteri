@@ -1,0 +1,118 @@
+const functions = require("firebase-functions/v1");
+const admin = require("firebase-admin");
+const {google} = require("googleapis");
+
+admin.initializeApp();
+const db = admin.firestore();
+
+/** Uygulama paket adınızı buraya yazın */
+const PACKAGE_NAME = "com.ciftcirehberi.app";
+
+/**
+ * Google Developer API JSON anahtar dosyanız.
+ * functions dizininde "ciftcirehberi-38fbecba8264.json" dosyasını bulundurun.
+ */
+const SERVICE_ACCOUNT_KEY = require("./ciftcirehberi-38fbecba8264.json");
+
+/**
+ * Google Play Developer API ile kullanıcı aboneliklerini kontrol eder.
+ * Abonelik süresi sona ermişse, ilgili kullanıcının Firestore kaydında
+ * "abone" alanını false olarak günceller.
+ * Ayrıca, abonelik durumuna göre "abonedeneme" alanını true veya
+ * false olarak günceller.
+ *
+ * @return {Promise<void>} Abonelik kontrolü işlemi tamamlandığında döner.
+ */
+async function checkSubscriptions() {
+  try {
+    const auth = new google.auth.GoogleAuth({
+      credentials: SERVICE_ACCOUNT_KEY,
+      scopes: ["https://www.googleapis.com/auth/androidpublisher"],
+    });
+    const playDeveloperApi = google.androidpublisher({
+      version: "v3",
+      auth: await auth.getClient(),
+    });
+
+    const usersSnapshot = await db.collection("users").get();
+    const updates = [];
+    const now = Date.now();
+
+    for (const doc of usersSnapshot.docs) {
+      const userData = doc.data();
+      const {purchaseToken, subscriptionId} = userData;
+
+      if (!purchaseToken || !subscriptionId) {
+        // Eksik bilgi varsa "abonedeneme" alanını false yap.
+        updates.push(
+            db.collection("users").doc(doc.id).set(
+                {abonedeneme: false},
+                {merge: true},
+            ),
+        );
+        continue;
+      }
+
+      try {
+        const res = await playDeveloperApi.purchases.subscriptions.get({
+          packageName: PACKAGE_NAME,
+          subscriptionId: subscriptionId,
+          token: purchaseToken,
+        });
+
+        const subscriptionStatus = res.data;
+        const expiryTimeMillis = parseInt(
+            subscriptionStatus.expiryTimeMillis, 10,
+        );
+
+        console.log(
+            `Kullanıcı ${doc.id} - Expiry: ${new Date(expiryTimeMillis)
+                .toISOString()}`,
+        );
+
+        if (expiryTimeMillis > now) {
+          // Abonelik aktifse.
+          updates.push(
+              db.collection("users").doc(doc.id).set(
+                  {abone: true, abonedeneme: true},
+                  {merge: true},
+              ),
+          );
+        } else {
+          // Abonelik sona ermişse.
+          updates.push(
+              db.collection("users").doc(doc.id).set(
+                  {abone: false, abonedeneme: false},
+                  {merge: true},
+              ),
+          );
+        }
+      } catch (error) {
+        console.error(`Kullanıcı ${doc.id} için hata:`, error);
+
+        updates.push(
+            db.collection("users").doc(doc.id).set(
+                {abonedeneme: false},
+                {merge: true},
+            ),
+        );
+      }
+    }
+
+    await Promise.all(updates);
+    console.log("Abonelik kontrolü tamamlandı.");
+  } catch (error) {
+    console.error("Abonelik kontrolü sırasında hata:", error);
+  }
+}
+
+/**
+ * Her 3 dakikada bir çalışacak şekilde zamanlanmış görev tanımı.
+ */
+exports.scheduledSubscriptionCheck = functions.pubsub
+    .schedule("every 3 minutes")
+    .onRun(async () => {
+      console.log("Abonelik kontrolü başlatıldı...");
+      await checkSubscriptions();
+      return null;
+    });

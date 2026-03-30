@@ -1,0 +1,2 @@
+/Users/bozkir/Desktop/Çitçirehberi/cifci_rehberi/android/app/.cxx/Debug/6s1l3r3e/armeabi-v7a/CMakeFiles/edit_cache.dir
+/Users/bozkir/Desktop/Çitçirehberi/cifci_rehberi/android/app/.cxx/Debug/6s1l3r3e/armeabi-v7a/CMakeFiles/rebuild_cache.dir

@@ -1,0 +1,2 @@
+/Users/bozkir/Desktop/Çitçirehberi/cifci_rehberi/android/app/.cxx/RelWithDebInfo/6f6pd643/x86_64/CMakeFiles/edit_cache.dir
+/Users/bozkir/Desktop/Çitçirehberi/cifci_rehberi/android/app/.cxx/RelWithDebInfo/6f6pd643/x86_64/CMakeFiles/rebuild_cache.dir
